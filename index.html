@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberWatch - Threat Detection Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body, #root {
+            width: 100%;
+            height: 100%;
+        }
+        
+        body {
+            font-family: 'JetBrains Mono', 'Courier New', monospace;
+            background: #060a0f;
+            color: #c8dde8;
+        }
+        
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background: #060a0f;
+            font-size: 24px;
+            color: #00d4ff;
+        }
+        
+        .error {
+            padding: 20px;
+            margin: 20px;
+            background: #ff335522;
+            border: 1px solid #ff3355;
+            border-radius: 8px;
+            color: #ff3355;
+        }
+
+        .container {
+            background: #060a0f;
+            min-height: 100vh;
+            color: #c8dde8;
+        }
+
+        .header {
+            background: #0c1219;
+            border-bottom: 1px solid #1a2535;
+            padding: 0 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 58px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .header-logo {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            background: linear-gradient(135deg, #00d4ff33, #00d4ff11);
+            border: 1px solid #00d4ff55;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .header-title {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header-title h1 {
+            font-size: 14px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .header-title p {
+            font-size: 9px;
+            color: #4a6580;
+        }
+
+        .live-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            color: #00ff88;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #00ff88;
+            box-shadow: 0 0 10px #00ff88;
+            animation: pulse 1.6s infinite;
+        }
+
+        .stats-row {
+            display: flex;
+            gap: 14px;
+            margin: 44px 28px 22px 28px;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            background: #0c1219;
+            border: 1px solid #1a2535;
+            border-radius: 8px;
+            padding: 18px 22px;
+            flex: 1;
+            min-width: 140px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 800;
+            font-family: monospace;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #4a6580;
+        }
+
+        .content {
+            padding: 0 28px 28px 28px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .top-grid {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .mini-panel {
+            background: #0c1219;
+            border: 1px solid #1a2535;
+            border-radius: 8px;
+            padding: 14px;
+        }
+
+        .mini-panel h3 {
+            font-size: 10px;
+            color: #4a6580;
+            margin-bottom: 12px;
+            letter-spacing: 1.2px;
+        }
+
+        .trend-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .trend-cell {
+            background: #ffffff08;
+            border: 1px solid #1a2535;
+            border-radius: 6px;
+            padding: 10px;
+        }
+
+        .trend-cell .k {
+            font-size: 9px;
+            color: #4a6580;
+            margin-bottom: 5px;
+        }
+
+        .trend-cell .v {
+            font-size: 16px;
+            font-weight: 800;
+            color: #00d4ff;
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chip-btn {
+            border: 1px solid #1a2535;
+            background: #ffffff06;
+            color: #4a6580;
+            border-radius: 999px;
+            font-size: 10px;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        .chip-btn.active {
+            border-color: #00d4ff;
+            color: #00d4ff;
+            background: #00d4ff18;
+        }
+
+        .tabs {
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            border-bottom: 1px solid #1a2535;
+            padding-bottom: 0;
+        }
+
+        .tab-button {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: #4a6580;
+            padding: 8px 18px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            transition: all 0.2s;
+        }
+
+        .tab-button.active {
+            background: #00d4ff18;
+            border-bottom: 2px solid #00d4ff;
+            color: #00d4ff;
+        }
+
+        .tab-button:hover {
+            color: #00d4ff;
+        }
+
+        .toolbar {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+
+        .input-control, .select-control {
+            background: #060a0f;
+            border: 1px solid #1a2535;
+            color: #c8dde8;
+            border-radius: 6px;
+            font-size: 11px;
+            font-family: inherit;
+            height: 34px;
+            padding: 0 10px;
+            outline: none;
+        }
+
+        .input-control:focus, .select-control:focus {
+            border-color: #00d4ff66;
+            box-shadow: 0 0 0 2px #00d4ff22;
+        }
+
+        .logs-table {
+            background: #0c1219;
+            border: 1px solid #1a2535;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .logs-header {
+            display: grid;
+            grid-template-columns: 80px 140px 120px 150px 100px 100px 140px 100px 100px;
+            padding: 10px 16px;
+            border-bottom: 1px solid #1a2535;
+            font-size: 9px;
+            color: #4a6580;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .logs-body {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .log-row {
+            display: grid;
+            grid-template-columns: 80px 140px 120px 150px 100px 100px 140px 100px 100px;
+            padding: 10px 16px;
+            border-bottom: 1px solid #1a2535;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .log-row:hover {
+            background: #1a2535;
+        }
+
+        .log-row.selected {
+            background: #00d4ff14;
+        }
+
+        .log-row.threat {
+            border-left: 2px solid #ff3355;
+        }
+
+        .log-cell {
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .threats-list {
+            background: #0c1219;
+            border: 1px solid #1a2535;
+            border-radius: 8px;
+        }
+
+        .threat-item {
+            padding: 14px 20px;
+            border-bottom: 1px solid #1a2535;
+            border-left: 3px solid #ff3355;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .threat-item:hover {
+            background: #1a2535;
+        }
+
+        .threat-name {
+            font-weight: 700;
+            font-size: 13px;
+            color: #ff3355;
+            margin-bottom: 4px;
+        }
+
+        .threat-details {
+            font-size: 11px;
+            color: #4a6580;
+        }
+
+        .alert-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #ff335518;
+            border: 1px solid #ff335544;
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 11px;
+            color: #ff3355;
+        }
+
+        .btn-scan {
+            background: linear-gradient(135deg, #00d4ff22, #00d4ff11);
+            border: 1px solid #00d4ff;
+            color: #00d4ff;
+            border-radius: 6px;
+            padding: 7px 16px;
+            font-size: 11px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 700;
+            transition: all 0.2s;
+        }
+
+        .btn-scan:hover {
+            background: linear-gradient(135deg, #00d4ff33, #00d4ff22);
+        }
+
+        .btn-scan:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00ff8822, #00ff8811);
+            border: 1px solid #00ff88;
+            color: #00ff88;
+            border-radius: 6px;
+            padding: 7px 14px;
+            font-size: 11px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 700;
+            transition: all 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #00ff8833, #00ff8822);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .report-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            padding: 20px;
+        }
+
+        .report-card {
+            background: #ffffff11;
+            border: 1px solid #1a2535;
+            border-radius: 6px;
+            padding: 16px;
+        }
+
+        .report-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #c8dde8;
+            margin-bottom: 8px;
+        }
+
+        .report-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: #00d4ff;
+            font-family: monospace;
+        }
+
+        .drawer-overlay {
+            position: fixed;
+            inset: 0;
+            background: #00000066;
+            z-index: 180;
+        }
+
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 420px;
+            max-width: 90vw;
+            height: 100vh;
+            background: #0c1219;
+            border-left: 1px solid #1a2535;
+            z-index: 200;
+            box-shadow: -12px 0 40px #00000088;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .drawer-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            border-bottom: 1px solid #1a2535;
+        }
+
+        .drawer-head h3 {
+            font-size: 12px;
+            color: #00d4ff;
+            letter-spacing: 1px;
+        }
+
+        .drawer-close {
+            border: none;
+            background: transparent;
+            color: #4a6580;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .drawer-content {
+            padding: 14px;
+            overflow: auto;
+            display: grid;
+            gap: 10px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .form-grid .full {
+            grid-column: 1 / -1;
+        }
+
+        .form-label {
+            font-size: 10px;
+            color: #4a6580;
+            margin-bottom: 4px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .hint {
+            font-size: 10px;
+            color: #4a6580;
+            margin-top: 2px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 14px;
+            right: 14px;
+            background: #0c1219;
+            border: 1px solid #1a2535;
+            color: #c8dde8;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 11px;
+            z-index: 300;
+            box-shadow: 0 8px 30px #00000088;
+        }
+
+        .toast.success {
+            border-color: #00ff8866;
+            color: #00ff88;
+        }
+
+        .toast.error {
+            border-color: #ff335566;
+            color: #ff3355;
+        }
+
+        .detail-card {
+            background: #ffffff08;
+            border: 1px solid #1a2535;
+            border-radius: 6px;
+            padding: 10px;
+        }
+
+        .detail-label {
+            font-size: 9px;
+            color: #4a6580;
+            margin-bottom: 4px;
+            letter-spacing: 1px;
+        }
+
+        .detail-val {
+            font-size: 13px;
+            font-weight: 700;
+            color: #c8dde8;
+        }
+
+        .recommend {
+            font-size: 11px;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #ff335566;
+            background: #ff335518;
+            color: #ff3355;
+            line-height: 1.5;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.55; }
+        }
+
+        @media (max-width: 1024px) {
+            .top-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root" class="loading">🛡️ Loading CyberWatch Dashboard...</div>
+    
+    <script>
+        const API_BASE = '/api';
+        let logs = [];
+        let threats = [];
+        let currentTab = 'logs';
+        let selectedLog = null;
+        let showCreateForm = false;
+        let isSubmitting = false;
+        let toast = null;
+        let severityFilter = 'All';
+        let searchTerm = '';
+        let sortBy = 'timestamp_desc';
+        let pinnedThreatType = 'All';
+        let dashboardStats = {
+            totalLogs: 0,
+            threatsDetected: 0,
+            criticalAlerts: 0,
+            recentEvents: 0,
+            avgThreatScore: 0,
+            severityBreakdown: [],
+            threatTypes: []
+        };
+        let formOptions = {
+            threatTypes: ['Brute Force', 'Port Scan', 'Suspicious IP', 'Abnormal Login', 'Malware Activity'],
+            sources: ['Firewall', 'Server', 'Router', 'Auth System', 'Web App']
+        };
+        let recommendationsByThreat = {};
+        let createForm = {
+            ipAddress: '',
+            username: '',
+            threatType: 'Brute Force',
+            sourceName: 'Firewall',
+            logType: 'Login Attempt',
+            status: 'failed',
+            threatScore: '0.75',
+            confidence: '85',
+            failedLogins: '3'
+        };
+
+        const C = {
+            critical: "#ff3355",
+            high: "#ff8c00",
+            medium: "#ffd700",
+            low: "#00ff88",
+            accent: "#00d4ff",
+            dim: "#4a6580",
+            text: "#c8dde8"
+        };
+
+        function sevColor(severity) {
+            const colorMap = {
+                'Critical': C.critical,
+                'High': C.high,
+                'Medium': C.medium,
+                'Low': C.low
+            };
+            return colorMap[severity] || C.dim;
+        }
+
+        function escapeAttr(value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function recommendationFor(log) {
+            if (!log.threat_detected) {
+                return 'No immediate action required. Keep monitoring this session for anomalies.';
+            }
+            const threatRecommendation = recommendationsByThreat[log.threat_name];
+            if (threatRecommendation) {
+                return threatRecommendation;
+            }
+            if (log.severity_name === 'Critical') {
+                return 'Immediately block IP, terminate active session, and trigger incident response workflow.';
+            }
+            if (log.severity_name === 'High') {
+                return 'Block this IP and escalate to security ops for manual review.';
+            }
+            if (log.severity_name === 'Medium') {
+                return 'Increase monitoring for this user and source, and set threshold-based alerts.';
+            }
+            return 'Track as low-risk signal and include in next threat model review.';
+        }
+
+        function getFilteredSortedLogs() {
+            const lower = searchTerm.trim().toLowerCase();
+            let rows = logs.filter(log => {
+                const matchesSeverity = severityFilter === 'All' || log.severity_name === severityFilter;
+                const matchesThreatType = pinnedThreatType === 'All' || (log.threat_name || 'None') === pinnedThreatType;
+                const matchesSearch = !lower || [
+                    String(log.log_id),
+                    log.ip_address || '',
+                    log.username || '',
+                    log.source_name || '',
+                    log.status || '',
+                    log.threat_name || '',
+                    log.severity_name || ''
+                ].join(' ').toLowerCase().includes(lower);
+                return matchesSeverity && matchesThreatType && matchesSearch;
+            });
+
+            rows = rows.sort((a, b) => {
+                if (sortBy === 'score_desc') return (b.threat_score || 0) - (a.threat_score || 0);
+                if (sortBy === 'score_asc') return (a.threat_score || 0) - (b.threat_score || 0);
+                if (sortBy === 'severity_desc') {
+                    const rank = { Critical: 4, High: 3, Medium: 2, Low: 1 };
+                    return (rank[b.severity_name] || 0) - (rank[a.severity_name] || 0);
+                }
+                if (sortBy === 'timestamp_asc') return new Date(a.timestamp) - new Date(b.timestamp);
+                return new Date(b.timestamp) - new Date(a.timestamp);
+            });
+
+            return rows;
+        }
+
+        function lastTenMinutesCount() {
+            const now = Date.now();
+            return logs.filter(l => now - new Date(l.timestamp).getTime() <= 10 * 60 * 1000).length;
+        }
+
+        function topThreatTypes() {
+            const map = {};
+            logs.forEach(l => {
+                const key = l.threat_name || 'None';
+                map[key] = (map[key] || 0) + 1;
+            });
+            return Object.entries(map)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 4);
+        }
+
+        async function fetchData() {
+            try {
+                const [logsRes, threatsRes, statsRes, optionsRes] = await Promise.all([
+                    fetch(`${API_BASE}/logs?limit=100`),
+                    fetch(`${API_BASE}/threats`),
+                    fetch(`${API_BASE}/stats/dashboard`),
+                    fetch(`${API_BASE}/meta/options`)
+                ]);
+
+                if (!logsRes.ok || !threatsRes.ok || !statsRes.ok || !optionsRes.ok) {
+                    throw new Error('Failed to fetch data');
+                }
+
+                const logsData = await logsRes.json();
+                const threatsData = await threatsRes.json();
+                const statsData = await statsRes.json();
+                const optionsData = await optionsRes.json();
+
+                logs = logsData.data || [];
+                threats = threatsData.data || [];
+                dashboardStats = statsData.data || dashboardStats;
+                if (optionsData.data) {
+                    const threatTypeOptions = (optionsData.data.threatTypes || []).map((item) => item.threat_name);
+                    const sourceOptions = optionsData.data.sources || [];
+                    if (threatTypeOptions.length > 0) {
+                        formOptions.threatTypes = threatTypeOptions;
+                    }
+                    if (sourceOptions.length > 0) {
+                        formOptions.sources = sourceOptions;
+                    }
+                    recommendationsByThreat = (optionsData.data.threatTypes || []).reduce((acc, item) => {
+                        acc[item.threat_name] = item.recommendations;
+                        return acc;
+                    }, {});
+                }
+
+                if (!formOptions.threatTypes.includes(createForm.threatType)) {
+                    createForm = { ...createForm, threatType: formOptions.threatTypes[0] || 'Brute Force' };
+                }
+                if (!formOptions.sources.includes(createForm.sourceName)) {
+                    createForm = { ...createForm, sourceName: formOptions.sources[0] || 'Firewall' };
+                }
+                if (selectedLog) {
+                    selectedLog = logs.find(l => l.log_id === selectedLog.log_id) || null;
+                }
+
+                render();
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                document.getElementById('root').innerHTML = `
+                    <div class="container">
+                        <div class="header">
+                            <div class="header-left">
+                                <div class="header-logo">🛡</div>
+                                <div class="header-title">
+                                    <h1>CYBERWATCH</h1>
+                                    <p>Threat Analysis Platform v2.4</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="content">
+                            <div class="error">⚠️ Error: ${error.message}</div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        async function refreshDashboardData(retries = 3, waitMs = 250) {
+            for (let i = 0; i < retries; i++) {
+                await fetchData();
+                if (i < retries - 1) {
+                    await new Promise(resolve => setTimeout(resolve, waitMs));
+                }
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            toast = { message, type };
+            render();
+            setTimeout(() => {
+                toast = null;
+                render();
+            }, 2500);
+        }
+
+        function openCreateForm() {
+            showCreateForm = true;
+            render();
+        }
+
+        function closeCreateForm() {
+            if (isSubmitting) return;
+            showCreateForm = false;
+            render();
+        }
+
+        function setCreateField(field, value) {
+            createForm = { ...createForm, [field]: value };
+        }
+
+        function validateCreateForm() {
+            const ipRegex = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+            if (!ipRegex.test(createForm.ipAddress.trim())) {
+                return 'Enter a valid IPv4 address.';
+            }
+            if (!createForm.username.trim()) return 'Username is required.';
+            const score = Number(createForm.threatScore);
+            if (Number.isNaN(score) || score < 0 || score > 1) return 'Threat score must be between 0 and 1.';
+            const confidence = Number(createForm.confidence);
+            if (Number.isNaN(confidence) || confidence < 0 || confidence > 100) return 'Confidence must be between 0 and 100.';
+            const failedLogins = Number(createForm.failedLogins);
+            if (!Number.isInteger(failedLogins) || failedLogins < 0) return 'Failed logins must be a non-negative integer.';
+            return null;
+        }
+
+        async function submitCreateForm() {
+            if (isSubmitting) return;
+            const validationError = validateCreateForm();
+            if (validationError) {
+                showToast(validationError, 'error');
+                return;
+            }
+            isSubmitting = true;
+            render();
+            try {
+                const payload = {
+                    ipAddress: createForm.ipAddress.trim(),
+                    username: createForm.username.trim(),
+                    threatType: createForm.threatType,
+                    sourceName: createForm.sourceName,
+                    logType: createForm.logType,
+                    status: createForm.status,
+                    threatScore: Number(createForm.threatScore),
+                    confidence: Number(createForm.confidence),
+                    failedLogins: Number(createForm.failedLogins)
+                };
+                const res = await fetch(`${API_BASE}/logs`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.error || 'Failed to add event');
+                }
+                showCreateForm = false;
+                currentTab = 'logs';
+                selectedLog = null;
+                showToast(`Event logged successfully (#${data.logId || 'new'})`, 'success');
+                await refreshDashboardData();
+            } catch (error) {
+                showToast(error.message || 'Could not save event', 'error');
+            } finally {
+                isSubmitting = false;
+                render();
+            }
+        }
+
+        function render() {
+            const critical = Number(dashboardStats.criticalAlerts) || 0;
+            const high = Number((dashboardStats.severityBreakdown || []).find((row) => row.severity_name === 'High')?.count || 0);
+            const filteredLogs = getFilteredSortedLogs();
+            const threatRate = dashboardStats.totalLogs ? Math.round((dashboardStats.threatsDetected / dashboardStats.totalLogs) * 100) : 0;
+            const topTypes = (dashboardStats.threatTypes || []).slice(0, 4).map((item) => [item.threat_name, item.count]);
+            const recentCount = Number(dashboardStats.recentEvents) || lastTenMinutesCount();
+            const totalLogs = Number(dashboardStats.totalLogs) || 0;
+            const threatsDetected = Number(dashboardStats.threatsDetected) || 0;
+            const avgThreatScore = Number(dashboardStats.avgThreatScore || 0);
+
+            let tabContent = '';
+
+            if (currentTab === 'logs') {
+                tabContent = `
+                    <div class="toolbar">
+                        <input class="input-control" placeholder="Search by IP, user, source, threat..." value="${escapeAttr(searchTerm)}" oninput="setSearch(this.value)" />
+                        <select class="select-control" onchange="setSeverityFilter(this.value)">
+                            ${['All', 'Critical', 'High', 'Medium', 'Low'].map(sev => `<option value="${sev}" ${severityFilter === sev ? 'selected' : ''}>${sev}</option>`).join('')}
+                        </select>
+                        <select class="select-control" onchange="setSortBy(this.value)">
+                            <option value="timestamp_desc" ${sortBy === 'timestamp_desc' ? 'selected' : ''}>Newest</option>
+                            <option value="timestamp_asc" ${sortBy === 'timestamp_asc' ? 'selected' : ''}>Oldest</option>
+                            <option value="severity_desc" ${sortBy === 'severity_desc' ? 'selected' : ''}>Severity</option>
+                            <option value="score_desc" ${sortBy === 'score_desc' ? 'selected' : ''}>Highest Score</option>
+                            <option value="score_asc" ${sortBy === 'score_asc' ? 'selected' : ''}>Lowest Score</option>
+                        </select>
+                    </div>
+                    <div class="logs-table">
+                        <div class="logs-header">
+                            <div>ID</div>
+                            <div>Timestamp</div>
+                            <div>Source</div>
+                            <div>IP Address</div>
+                            <div>User</div>
+                            <div>Status</div>
+                            <div>Threat Type</div>
+                            <div>Score</div>
+                            <div>Severity</div>
+                        </div>
+                        <div class="logs-body">
+                            ${filteredLogs.map(log => `
+                                <div class="log-row ${log.threat_detected ? 'threat' : ''} ${selectedLog && selectedLog.log_id === log.log_id ? 'selected' : ''}" onclick="openLog(${log.log_id})">
+                                    <div class="log-cell" style="color: #4a6580;">#${log.log_id}</div>
+                                    <div class="log-cell" style="color: #4a6580; font-size: 10px;">${new Date(log.timestamp).toLocaleTimeString()}</div>
+                                    <div class="log-cell" style="color: #c8dde8;">${log.source_name}</div>
+                                    <div class="log-cell" style="color: ${C.accent}; font-family: monospace;">${log.ip_address}</div>
+                                    <div class="log-cell" style="color: #c8dde8;">${log.username}</div>
+                                    <div class="log-cell" style="color: ${log.status === 'failed' ? C.critical : C.low};">${log.status}</div>
+                                    <div class="log-cell" style="color: ${log.threat_detected ? sevColor(log.severity_name) : C.dim};">${log.threat_detected ? log.threat_name : '—'}</div>
+                                    <div class="log-cell" style="color: #ffd700;">${Math.round(log.threat_score * 100)}%</div>
+                                    <div class="log-cell" style="color: ${sevColor(log.severity_name)}; font-weight: 700;">${log.severity_name}</div>
+                                </div>
+                            `).join('') || '<div style="padding:16px; color:#4a6580;">No logs match this filter.</div>'}
+                        </div>
+                    </div>
+                `;
+            } else if (currentTab === 'threats') {
+                tabContent = `
+                    <div class="quick-actions" style="margin-bottom: 10px;">
+                        ${['All', ...formOptions.threatTypes, 'None'].map(type => `
+                            <button class="chip-btn ${pinnedThreatType === type ? 'active' : ''}" onclick="setThreatTypeFilter('${type.replace(/'/g, "\\'")}')">${type}</button>
+                        `).join('')}
+                    </div>
+                    <div class="threats-list">
+                        ${threats.filter(t => pinnedThreatType === 'All' || (t.threat_name || 'None') === pinnedThreatType).length ? threats.filter(t => pinnedThreatType === 'All' || (t.threat_name || 'None') === pinnedThreatType).map(threat => `
+                            <div class="threat-item" style="border-left-color: ${sevColor(threat.severity_name)};" onclick="openLog(${threat.log_id})">
+                                <div class="threat-name" style="color: ${sevColor(threat.severity_name)};">
+                                    ${threat.threat_name}
+                                </div>
+                                <div class="threat-details">
+                                    IP: <span style="color: ${C.accent};">${threat.ip_address}</span> · 
+                                    User: ${threat.username} · 
+                                    Source: ${threat.source_name}
+                                </div>
+                            </div>
+                        `).join('') : '<div style="padding: 20px; color: #4a6580;">No threats detected for this type</div>'}
+                    </div>
+                `;
+            } else if (currentTab === 'reports') {
+                tabContent = `
+                    <div style="background: #0c1219; border: 1px solid #1a2535; border-radius: 8px; padding: 20px;">
+                        <div style="font-size: 13px; font-weight: 700; color: ${C.accent}; margin-bottom: 16px;">
+                            📊 THREAT SUMMARY REPORT
+                        </div>
+                        <div class="report-grid">
+                            <div class="report-card">
+                                <div class="report-title">Total Events</div>
+                                <div class="report-value">${totalLogs}</div>
+                            </div>
+                            <div class="report-card">
+                                <div class="report-title">Threat Detection Rate</div>
+                                <div class="report-value" style="color: ${C.critical};">${threatRate}%</div>
+                            </div>
+                            <div class="report-card">
+                                <div class="report-title">Recent Events (10m)</div>
+                                <div class="report-value" style="color: #00ff88;">${recentCount}</div>
+                            </div>
+                            <div class="report-card">
+                                <div class="report-title">Critical + High</div>
+                                <div class="report-value" style="color: #ff8c00;">${critical + high}</div>
+                            </div>
+                            <div class="report-card">
+                                <div class="report-title">Average Threat Score</div>
+                                <div class="report-value" style="color: #ffd700;">${Math.round(avgThreatScore * 100)}%</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            document.getElementById('root').innerHTML = `
+                <div class="container">
+                    <div class="header">
+                        <div class="header-left">
+                            <div class="header-logo">🛡</div>
+                            <div class="header-title">
+                                <h1>CYBERWATCH</h1>
+                                <p>Threat Analysis Platform v2.4</p>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 20px; align-items: center;">
+                            ${critical > 0 ? `<div class="alert-box">${critical} CRITICAL ALERTS</div>` : ''}
+                            <div class="live-pill"><span class="live-dot"></span>LIVE</div>
+                            <button class="btn-scan" onclick="runScan()" id="scanBtn">▶ RUN AI SCAN</button>
+                        </div>
+                    </div>
+
+                    <div class="stats-row">
+                        <div class="stat-card">
+                            <div class="stat-value" style="color: ${C.accent};">${totalLogs}</div>
+                            <div class="stat-label">TOTAL LOGS</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" style="color: #ff8c00;">${threatsDetected}</div>
+                            <div class="stat-label">THREATS DETECTED</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" style="color: ${C.critical};">${critical}</div>
+                            <div class="stat-label">CRITICAL ALERTS</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" style="color: #ff8c00;">${high}</div>
+                            <div class="stat-label">HIGH RISK</div>
+                        </div>
+                    </div>
+
+                    <div class="content">
+                        <div class="top-grid">
+                            <div class="mini-panel">
+                                <h3>REAL-TIME PULSE</h3>
+                                <div class="trend-grid">
+                                    <div class="trend-cell">
+                                        <div class="k">Last 10m</div>
+                                        <div class="v" style="color:#00ff88">${recentCount}</div>
+                                    </div>
+                                    <div class="trend-cell">
+                                        <div class="k">Threat Rate</div>
+                                        <div class="v" style="color:#ff3355">${threatRate}%</div>
+                                    </div>
+                                    <div class="trend-cell">
+                                        <div class="k">Filtered</div>
+                                        <div class="v">${filteredLogs.length}</div>
+                                    </div>
+                                    <div class="trend-cell">
+                                        <div class="k">Critical+High</div>
+                                        <div class="v" style="color:#ff8c00">${critical + high}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mini-panel">
+                                <h3>TOP SIGNALS</h3>
+                                ${topTypes.map(([name, count]) => `
+                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:11px;">
+                                        <span style="color:${name === 'None' ? C.dim : C.accent}">${name}</span>
+                                        <span style="color:${name === 'None' ? C.dim : '#ffd700'}; font-weight:700">${count}</span>
+                                    </div>
+                                `).join('') || '<div style="font-size:11px; color:#4a6580;">No threat signals yet</div>'}
+                            </div>
+                        </div>
+
+                        <div class="tabs">
+                            <button class="tab-button ${currentTab === 'logs' ? 'active' : ''}" onclick="switchTab('logs')">LOGS</button>
+                            <button class="tab-button ${currentTab === 'threats' ? 'active' : ''}" onclick="switchTab('threats')">THREATS</button>
+                            <button class="tab-button ${currentTab === 'reports' ? 'active' : ''}" onclick="switchTab('reports')">REPORTS</button>
+                            <div style="margin-left:auto;">
+                                <button class="btn-primary" onclick="openCreateForm()">+ ADD SECURITY EVENT</button>
+                            </div>
+                        </div>
+
+                        ${tabContent}
+                    </div>
+                </div>
+                ${selectedLog ? `
+                    <div class="drawer-overlay" onclick="closeDrawer()"></div>
+                    <aside class="drawer">
+                        <div class="drawer-head">
+                            <h3>AI THREAT REPORT #${selectedLog.log_id}</h3>
+                            <button class="drawer-close" onclick="closeDrawer()">✕</button>
+                        </div>
+                        <div class="drawer-content">
+                            <div class="detail-card">
+                                <div class="detail-label">THREAT</div>
+                                <div class="detail-val" style="color:${selectedLog.threat_detected ? sevColor(selectedLog.severity_name) : C.dim}">
+                                    ${selectedLog.threat_name || 'None'}
+                                </div>
+                            </div>
+                            <div class="detail-card">
+                                <div class="detail-label">SEVERITY</div>
+                                <div class="detail-val" style="color:${sevColor(selectedLog.severity_name)}">${selectedLog.severity_name}</div>
+                            </div>
+                            <div class="detail-card">
+                                <div class="detail-label">THREAT SCORE</div>
+                                <div class="detail-val" style="color:#ffd700">${Math.round((selectedLog.threat_score || 0) * 100)}%</div>
+                            </div>
+                            <div class="detail-card">
+                                <div class="detail-label">IP / USER / SOURCE</div>
+                                <div class="detail-val" style="font-size:12px; line-height:1.6;">
+                                    ${selectedLog.ip_address}<br />
+                                    ${selectedLog.username}<br />
+                                    ${selectedLog.source_name}
+                                </div>
+                            </div>
+                            <div class="detail-card">
+                                <div class="detail-label">EVENT STATUS</div>
+                                <div class="detail-val" style="color:${selectedLog.status === 'failed' ? C.critical : C.low}">
+                                    ${selectedLog.status.toUpperCase()}
+                                </div>
+                            </div>
+                            <div class="recommend">${recommendationFor(selectedLog)}</div>
+                        </div>
+                    </aside>
+                ` : ''}
+                ${showCreateForm ? `
+                    <div class="drawer-overlay" onclick="closeCreateForm()"></div>
+                    <aside class="drawer">
+                        <div class="drawer-head">
+                            <h3>ADD REAL SECURITY EVENT</h3>
+                            <button class="drawer-close" onclick="closeCreateForm()">✕</button>
+                        </div>
+                        <div class="drawer-content">
+                            <div class="form-grid">
+                                <div>
+                                    <div class="form-label">IP Address</div>
+                                    <input class="input-control" value="${escapeAttr(createForm.ipAddress)}" oninput="setCreateField('ipAddress', this.value)" placeholder="e.g. 192.168.1.10" />
+                                </div>
+                                <div>
+                                    <div class="form-label">Username</div>
+                                    <input class="input-control" value="${escapeAttr(createForm.username)}" oninput="setCreateField('username', this.value)" placeholder="e.g. admin" />
+                                </div>
+                                <div>
+                                    <div class="form-label">Threat Type</div>
+                                    <select class="select-control" onchange="setCreateField('threatType', this.value)">
+                                        ${formOptions.threatTypes.map(t => `<option value="${t}" ${createForm.threatType === t ? 'selected' : ''}>${t}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <div class="form-label">Source Name</div>
+                                    <select class="select-control" onchange="setCreateField('sourceName', this.value)">
+                                        ${formOptions.sources.map(s => `<option value="${s}" ${createForm.sourceName === s ? 'selected' : ''}>${s}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <div class="form-label">Log Type</div>
+                                    <input class="input-control" value="${escapeAttr(createForm.logType)}" oninput="setCreateField('logType', this.value)" placeholder="Login Attempt" />
+                                </div>
+                                <div>
+                                    <div class="form-label">Status</div>
+                                    <select class="select-control" onchange="setCreateField('status', this.value)">
+                                        <option value="failed" ${createForm.status === 'failed' ? 'selected' : ''}>failed</option>
+                                        <option value="success" ${createForm.status === 'success' ? 'selected' : ''}>success</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <div class="form-label">Threat Score (0-1)</div>
+                                    <input class="input-control" type="number" step="0.01" min="0" max="1" value="${escapeAttr(createForm.threatScore)}" oninput="setCreateField('threatScore', this.value)" />
+                                </div>
+                                <div>
+                                    <div class="form-label">Confidence (0-100)</div>
+                                    <input class="input-control" type="number" step="1" min="0" max="100" value="${escapeAttr(createForm.confidence)}" oninput="setCreateField('confidence', this.value)" />
+                                </div>
+                                <div class="full">
+                                    <div class="form-label">Failed Logins</div>
+                                    <input class="input-control" type="number" step="1" min="0" value="${escapeAttr(createForm.failedLogins)}" oninput="setCreateField('failedLogins', this.value)" />
+                                    <div class="hint">Submitted directly to your DB through <code>POST /api/logs</code>.</div>
+                                </div>
+                            </div>
+                            <div style="display:flex; gap:10px; margin-top:6px;">
+                                <button class="btn-primary" onclick="submitCreateForm()" ${isSubmitting ? 'disabled' : ''}>${isSubmitting ? 'Saving...' : 'Save Event'}</button>
+                                <button class="btn-scan" onclick="closeCreateForm()" ${isSubmitting ? 'disabled' : ''}>Cancel</button>
+                            </div>
+                        </div>
+                    </aside>
+                ` : ''}
+                ${toast ? `<div class="toast ${toast.type}">${toast.message}</div>` : ''}
+            `;
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            render();
+        }
+
+        function setSeverityFilter(value) {
+            severityFilter = value;
+            render();
+        }
+
+        function setSortBy(value) {
+            sortBy = value;
+            render();
+        }
+
+        function setSearch(value) {
+            searchTerm = value;
+            render();
+        }
+
+        function setThreatTypeFilter(value) {
+            pinnedThreatType = value;
+            render();
+        }
+
+        function openLog(logId) {
+            selectedLog = logs.find(l => l.log_id === logId) || null;
+            render();
+        }
+
+        function closeDrawer() {
+            selectedLog = null;
+            render();
+        }
+
+        function runScan() {
+            const btn = document.getElementById('scanBtn');
+            btn.disabled = true;
+            let pct = 0;
+            const interval = setInterval(() => {
+                pct += Math.random() * 15 + 5;
+                if (pct >= 100) {
+                    pct = 100;
+                    clearInterval(interval);
+                    btn.disabled = false;
+                    btn.textContent = '▶ RUN AI SCAN';
+                } else {
+                    btn.textContent = `SCANNING ${Math.round(pct)}%`;
+                }
+            }, 100);
+        }
+
+        // Load data when page loads
+        fetchData();
+
+        // Refresh every 5 seconds
+        setInterval(fetchData, 5000);
+    </script>
+</body>
+</html>
