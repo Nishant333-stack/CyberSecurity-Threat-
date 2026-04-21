@@ -35,3 +35,4 @@ database/backup/
 
 # Misc
 .cache/
+.env
